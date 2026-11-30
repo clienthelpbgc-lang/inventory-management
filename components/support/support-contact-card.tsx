@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { SUPPORT_EMAIL } from "@/lib/support-contact"
 
 export function SupportContactCard() {
   return (
@@ -32,7 +33,7 @@ export function SupportContactCard() {
               <p className="font-semibold">Support Email</p>
 
               <p className="text-sm text-muted-foreground">
-                clienthelp.bgc@gmail.com
+                {SUPPORT_EMAIL}
               </p>
 
               <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">

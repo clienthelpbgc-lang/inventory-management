@@ -11,6 +11,11 @@ import { createClient } from "@/lib/supabase/server";
 import { AuthenticationError } from "@/lib/errors/authentication-error";
 import { AuthorizationError } from "@/lib/errors/authorization-error";
 import { DatabaseError } from "@/lib/errors/database-error";
+import { SubscriptionExpiredError } from "@/lib/errors/subscription-expired-error";
+import {
+  getSubscriptionState,
+  SUBSCRIPTION_STATUS,
+} from "@/features/company/utils/subscription";
 
 import {
   recordUserActivity,
@@ -54,6 +59,16 @@ export const getCurrentUser = cache(async () => {
     throw new AuthorizationError("Company is inactive");
   }
 
+  const subscription = getSubscriptionState(user.company);
+
+  if (!subscription.hasAccess) {
+    throw new SubscriptionExpiredError(
+      subscription.status === SUBSCRIPTION_STATUS.TRIAL_ENDED
+        ? "trial_ended"
+        : "expired",
+    );
+  }
+
   // Powers the admin usage dashboard. Runs after the response is sent, and a
   // failure only costs one missed data point.
   if (shouldRecordUserActivity(user.lastSeenAt, new Date())) {
@@ -75,5 +90,11 @@ export const getCurrentUser = cache(async () => {
     companyId: user.company.id,
     companyName: user.company.name,
     companyLogo: user.company.logoUrl,
+    subscription: {
+      status: subscription.status,
+      daysLeft: subscription.daysLeft,
+      showExpiryWarning: subscription.showExpiryWarning,
+      accessExpiresAt: subscription.accessExpiresAt?.toISOString() ?? null,
+    },
   };
 });

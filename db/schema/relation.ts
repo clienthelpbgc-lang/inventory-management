@@ -1,7 +1,9 @@
 import { relations } from "drizzle-orm";
 
 import {
+  adminUsers,
   companies,
+  companyPayments,
   processOrderItems,
   processOrders,
   products,
@@ -30,7 +32,22 @@ export const companiesRelations = relations(companies, ({ many }) => ({
   purchaseRequests: many(purchaseRequests),
   purchaseOrders: many(purchaseOrders),
   processOrders: many(processOrders),
+  payments: many(companyPayments),
 }));
+
+export const companyPaymentsRelations = relations(
+  companyPayments,
+  ({ one }) => ({
+    company: one(companies, {
+      fields: [companyPayments.companyId],
+      references: [companies.id],
+    }),
+    recordedByAdmin: one(adminUsers, {
+      fields: [companyPayments.recordedBy],
+      references: [adminUsers.id],
+    }),
+  }),
+);
 
 export const usersRelations = relations(users, ({ one, many }) => ({
   company: one(companies, {

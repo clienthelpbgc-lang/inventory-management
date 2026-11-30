@@ -1,4 +1,18 @@
-import { boolean, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+import { COMPANY_PLAN } from "../constants/company-plan";
+
+export const companyPlanEnum = pgEnum(
+  "company_plan",
+  Object.values(COMPANY_PLAN) as [string, ...string[]],
+);
 
 export const companies = pgTable("companies", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -11,7 +25,14 @@ export const companies = pgTable("companies", {
   contactPersonName: text("contact_person_name"),
   contactPersonEmail: text("contact_person_email"),
   contactPersonPhone: text("contact_person_phone"),
+  // Manual block switch, independent of the subscription dates below.
   isActive: boolean("is_active").notNull().default(true),
+
+  // Subscription. Access is allowed while accessExpiresAt is in the future;
+  // `plan` only decides which message is shown once it has passed.
+  plan: companyPlanEnum("plan").notNull().default(COMPANY_PLAN.TRIAL),
+  trialStartedAt: timestamp("trial_started_at", { withTimezone: true }),
+  accessExpiresAt: timestamp("access_expires_at", { withTimezone: true }),
   createdAt: timestamp("created_at", {
     withTimezone: true,
   })

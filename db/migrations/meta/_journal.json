@@ -253,6 +253,13 @@
       "when": 1791747143708,
       "tag": "0035_decimal_quantities",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796057209229,
+      "tag": "0036_company_subscription",
+      "breakpoints": true
     }
   ]
 }

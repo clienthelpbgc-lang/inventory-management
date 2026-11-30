@@ -1,3 +1,5 @@
+import type { SubscriptionStatus } from "@/features/company/utils/subscription";
+
 import { TenantUsageStatus } from "../constants/tenant-usage-status";
 
 /** Timestamps are ISO 8601 strings, as they arrive over JSON. */
@@ -21,4 +23,9 @@ export type TenantUsage = {
   transactionsLast7Days: number;
   transactionsLast30Days: number;
   status: TenantUsageStatus;
+  /** Trial / paid access, independent of usage `status`. */
+  subscriptionStatus: SubscriptionStatus;
+  /** Whole days of access left; 0 once it has ended. */
+  subscriptionDaysLeft: number;
+  accessExpiresAt: string | null;
 };

@@ -9,3 +9,4 @@ export * from "./rate-limit-error";
 export * from "./database-error";
 export * from "./external-service-error";
 export * from "./internal-server-error";
+export * from "./subscription-expired-error";

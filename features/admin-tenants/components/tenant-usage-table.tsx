@@ -12,6 +12,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+import { SUBSCRIPTION_STATUS_CONFIG } from "@/features/company/constants/subscription-status-config";
+
 import { TENANT_USAGE_STATUS_CONFIG } from "../constants/tenant-usage-status";
 import { TenantUsage } from "../types/tenant-usage.type";
 import { displayDate } from "../utils/activity-dates";
@@ -34,6 +36,7 @@ export function TenantUsageTable({
           <TableRow>
             <TableHead>Company</TableHead>
             <TableHead>Status</TableHead>
+            <TableHead>Subscription</TableHead>
             <TableHead>Last seen</TableHead>
             <TableHead>Last transaction</TableHead>
             <TableHead>Active days (30d)</TableHead>
@@ -47,7 +50,7 @@ export function TenantUsageTable({
           {tenants.length === 0 ? (
             <TableRow>
               <TableCell
-                colSpan={8}
+                colSpan={9}
                 className="h-32 text-center text-muted-foreground"
               >
                 No companies match these filters.
@@ -56,6 +59,8 @@ export function TenantUsageTable({
           ) : (
             tenants.map((tenant, index) => {
               const status = TENANT_USAGE_STATUS_CONFIG[tenant.status];
+              const subscription =
+                SUBSCRIPTION_STATUS_CONFIG[tenant.subscriptionStatus];
 
               return (
                 <TableRow
@@ -81,6 +86,15 @@ export function TenantUsageTable({
                     <Badge variant="outline" className={status.className}>
                       {status.label}
                     </Badge>
+                  </TableCell>
+
+                  <TableCell>
+                    <Badge variant="outline" className={subscription.className}>
+                      {subscription.label}
+                    </Badge>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {subscriptionEndLabel(tenant)}
+                    </p>
                   </TableCell>
 
                   <TableCell>
@@ -126,4 +140,14 @@ export function TenantUsageTable({
       </Table>
     </div>
   );
+}
+
+function subscriptionEndLabel(tenant: TenantUsage) {
+  if (!tenant.accessExpiresAt) return "No end date set";
+
+  const date = displayDate.format(new Date(tenant.accessExpiresAt));
+
+  if (tenant.subscriptionDaysLeft === 0) return `Ended ${date}`;
+
+  return `Until ${date} · ${tenant.subscriptionDaysLeft}d left`;
 }

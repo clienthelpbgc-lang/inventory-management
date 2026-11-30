@@ -1,12 +1,15 @@
 "use client";
 
-import { createContext, ReactNode, useContext } from "react";
+import { createContext, ReactNode, useContext, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import axios, { isAxiosError } from "axios";
 
 import { toast } from "sonner";
 
 import { createClient } from "@/lib/supabase/client";
+import type { ApiErrorResponse } from "@/lib/common-types";
 import { UserRole } from "../constants/user-role";
+import type { SubscriptionStatus } from "@/features/company/utils/subscription";
 
 export type CurrentUser = {
   id: string;
@@ -17,6 +20,12 @@ export type CurrentUser = {
   companyId: string;
   companyName: string;
   companyLogo: string | null;
+  subscription: {
+    status: SubscriptionStatus;
+    daysLeft: number;
+    showExpiryWarning: boolean;
+    accessExpiresAt: string | null;
+  };
 };
 
 type LoginData = {
@@ -44,6 +53,27 @@ export function AuthProvider({
   const router = useRouter();
 
   const user = initialUser;
+
+  // If the trial/subscription ends while the app is open, the next API call
+  // returns 402. Send the user to the expired page instead of showing errors.
+  useEffect(() => {
+    const id = axios.interceptors.response.use(undefined, (error) => {
+      const code = isAxiosError<ApiErrorResponse>(error)
+        ? error.response?.data?.error?.code
+        : undefined;
+
+      if (
+        error?.response?.status === 402 &&
+        (code === "TRIAL_ENDED" || code === "SUBSCRIPTION_EXPIRED")
+      ) {
+        window.location.assign("/subscription-expired");
+      }
+
+      return Promise.reject(error);
+    });
+
+    return () => axios.interceptors.response.eject(id);
+  }, []);
 
   async function logout() {
     const { error } = await supabase.auth.signOut();

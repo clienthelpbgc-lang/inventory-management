@@ -15,6 +15,7 @@ import {
 import { ACTIVITY_TYPE_LABELS } from "@/features/admin-tenants/constants/activity-type";
 import { TENANT_USAGE_STATUS_CONFIG } from "@/features/admin-tenants/constants/tenant-usage-status";
 import { TenantActivityChart } from "@/features/admin-tenants/components/tenant-activity-chart";
+import { TenantSubscriptionSection } from "@/features/admin-tenants/components/tenant-subscription-section";
 import { TimestampCell } from "@/features/admin-tenants/components/timestamp-cell";
 import { getTenantDetail } from "@/features/admin-tenants/service/get-tenant-detail.service";
 import {
@@ -23,6 +24,7 @@ import {
 } from "@/features/admin-tenants/utils/activity-dates";
 import { requirePlatformAdmin } from "@/features/admin-users/service/require-platform-admin.service";
 import { ROLE_LABELS } from "@/features/auth/constants/user-role";
+import { getCompanySubscription } from "@/features/company/service/company-subscription.service";
 import { NotFoundError } from "@/lib/errors/not-found-error";
 
 export default async function TenantDetailPage({
@@ -39,9 +41,13 @@ export default async function TenantDetailPage({
   if (!z.uuid().safeParse(companyId).success) notFound();
 
   let tenant;
+  let subscription;
 
   try {
-    tenant = await getTenantDetail(companyId);
+    [tenant, subscription] = await Promise.all([
+      getTenantDetail(companyId),
+      getCompanySubscription(companyId),
+    ]);
   } catch (error) {
     if (error instanceof NotFoundError) notFound();
     throw error;
@@ -92,6 +98,11 @@ export default async function TenantDetailPage({
           {contact && ` · ${contact}`}
         </p>
       </div>
+
+      <TenantSubscriptionSection
+        companyId={companyId}
+        subscription={subscription}
+      />
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Transactions, last 30 days</h2>

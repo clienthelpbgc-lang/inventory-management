@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { companies } from "@/features/company/schemas/company.schema";
 import { userActiveDays } from "@/features/users/schemas/user-active-day.schema";
 import { users } from "@/features/users/schemas/user.schema";
+import { getSubscriptionState } from "@/features/company/utils/subscription";
 import { mapDatabaseError } from "@/lib/errors/map-database-error";
 import { appToday } from "@/lib/time-zone-sql";
 
@@ -14,7 +15,10 @@ import { toIsoString } from "../utils/activity-dates";
 import { toUsageStatus } from "../utils/usage-status";
 import { activityEvents, userLastSeenAt } from "./activity-events";
 
-type TenantUsageRow = Omit<TenantUsage, "status">;
+type TenantUsageRow = Omit<
+  TenantUsage,
+  "status" | "subscriptionStatus" | "subscriptionDaysLeft"
+> & { plan: string };
 
 /**
  * Usage summary for every tenant, least recently used first.
@@ -61,6 +65,8 @@ export async function getTenantUsage(): Promise<TenantUsage[]> {
         ${companies.id} AS "companyId",
         ${companies.name} AS "companyName",
         ${companies.isActive} AS "isActive",
+        ${companies.plan} AS "plan",
+        ${companies.accessExpiresAt} AS "accessExpiresAt",
         ${companies.createdAt} AS "onboardedAt",
         COALESCE(user_agg.active_users, 0) AS "activeUsers",
         COALESCE(user_agg.users_signed_in, 0) AS "usersSignedIn",
@@ -81,12 +87,21 @@ export async function getTenantUsage(): Promise<TenantUsage[]> {
   }
 
   const now = Date.now();
+  const nowDate = new Date(now);
 
-  return rows.map((row) => {
+  return rows.map(({ plan, ...row }) => {
     const lastUsedAt = toIsoString(row.lastUsedAt);
+    const accessExpiresAt = toIsoString(row.accessExpiresAt);
+    const subscription = getSubscriptionState(
+      { plan, accessExpiresAt },
+      nowDate,
+    );
 
     return {
       ...row,
+      accessExpiresAt,
+      subscriptionStatus: subscription.status,
+      subscriptionDaysLeft: subscription.daysLeft,
       onboardedAt: new Date(row.onboardedAt).toISOString(),
       lastSeenAt: toIsoString(row.lastSeenAt),
       lastTransactionAt: toIsoString(row.lastTransactionAt),
