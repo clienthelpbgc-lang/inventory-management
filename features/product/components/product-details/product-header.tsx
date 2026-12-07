@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { ArrowLeft, Download, ImageOff, Share2 } from "lucide-react";
+import { ImageOff } from "lucide-react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { ProductDashboard } from "../../types/product-details.type";
+import { formatCurrency, formatDate } from "./format";
 
 interface ProductHeaderProps {
   product: ProductDashboard;
@@ -14,135 +14,185 @@ interface ProductHeaderProps {
 
 export function ProductHeader({ product }: ProductHeaderProps) {
   const { productOverview, metrics } = product;
-  const isLowStock = metrics.currentStock < productOverview.minOrderQty;
+  const unit = productOverview.unit;
 
-  const images = productOverview.images ?? [];
+  // Max 5 images per product; the main image is also one of the thumbnails.
+  const images = (productOverview.images ?? []).slice(0, 5);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const activeImage = images[activeImageIndex] ?? images[0];
 
+  const totalValue =
+    metrics.unitCost != null ? metrics.unitCost * metrics.currentStock : null;
+
   const stockStatus =
     metrics.currentStock > productOverview.maxOrderQty
-      ? {
-          label: "Excess",
-          variant: "secondary" as const,
-        }
+      ? { label: "Excess stock", className: "bg-sky-50 text-sky-700" }
       : metrics.currentStock < productOverview.minOrderQty
-        ? {
-            label: "Low",
-            variant: "destructive" as const,
-          }
-        : {
-            label: "Sufficient",
-            variant: "success" as const,
-          };
+        ? { label: "Low stock", className: "bg-red-50 text-red-700" }
+        : { label: "In stock", className: "bg-emerald-50 text-emerald-700" };
+
+  const meta = [
+    productOverview.location && `Location ${productOverview.location}`,
+    productOverview.lastUpdatedAt &&
+      `Last updated ${formatDate(productOverview.lastUpdatedAt)}`,
+  ].filter(Boolean);
 
   return (
-    <div className="border-b border-border bg-card">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="flex gap-6">
-          {/* Product Images */}
-          <div className="flex-shrink-0 space-y-2">
-            <div className="relative h-24 w-24 rounded-lg overflow-hidden bg-muted border border-border">
-              {activeImage ? (
+    <section className="flex flex-col gap-8 rounded-xl border border-border bg-card p-6 md:flex-row">
+      {/* Product images */}
+      <div className="w-full shrink-0 space-y-3 md:w-[300px]">
+        <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-border bg-muted">
+          {activeImage ? (
+            <Image
+              src={activeImage}
+              alt={productOverview.name}
+              fill
+              sizes="(min-width: 768px) 300px, 100vw"
+              className="object-cover"
+            />
+          ) : (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-muted-foreground">
+              <ImageOff className="h-10 w-10" />
+              <span className="text-xs">No image</span>
+            </div>
+          )}
+        </div>
+
+        {images.length > 1 && (
+          <div className="grid grid-cols-5 gap-2">
+            {images.map((image, index) => (
+              <button
+                key={image + index}
+                type="button"
+                aria-label={`Show image ${index + 1}`}
+                onClick={() => setActiveImageIndex(index)}
+                className={cn(
+                  "relative aspect-square overflow-hidden rounded-lg border bg-muted transition-colors",
+                  index === activeImageIndex
+                    ? "border-primary ring-1 ring-primary"
+                    : "border-border hover:border-primary/50",
+                )}
+              >
                 <Image
-                  src={activeImage}
-                  alt={productOverview.name}
+                  src={image}
+                  alt=""
                   fill
+                  sizes="56px"
                   className="object-cover"
                 />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center">
-                  <ImageOff className="h-6 w-6 text-muted-foreground" />
-                </div>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Product info */}
+      <div className="flex min-w-0 flex-1 flex-col gap-6">
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="secondary" className="rounded-full">
+              {productOverview.category}
+            </Badge>
+            <span
+              className={cn(
+                "rounded-full px-2.5 py-0.5 text-xs font-medium",
+                stockStatus.className,
               )}
-            </div>
-
-            {images.length > 1 && (
-              <div className="flex gap-1.5">
-                {images.map((image, index) => (
-                  <button
-                    key={image + index}
-                    type="button"
-                    onClick={() => setActiveImageIndex(index)}
-                    className={cn(
-                      "relative h-10 w-10 shrink-0 overflow-hidden rounded-md border transition-colors",
-                      index === activeImageIndex
-                        ? "border-primary ring-1 ring-primary"
-                        : "border-border hover:border-primary/50",
-                    )}
-                  >
-                    <Image
-                      src={image}
-                      alt={`${productOverview.name} ${index + 1}`}
-                      fill
-                      className="object-cover"
-                    />
-                  </button>
-                ))}
-              </div>
-            )}
+            >
+              {stockStatus.label}
+            </span>
           </div>
-
-          {/* Product Info */}
-          <div className="flex-1">
-            <div className="flex items-start justify-between">
-              <div>
-                <h1 className="text-3xl font-bold text-foreground mb-2">
-                  {productOverview.name}
-                </h1>
-                <p className="text-muted-foreground text-sm mb-4">
-                  {productOverview.description}
-                </p>
-                <div className="flex flex-wrap gap-3">
-                  <Badge variant="secondary">{productOverview.category}</Badge>
-                  {isLowStock && (
-                    <Badge variant={stockStatus.variant as any}>
-                      {stockStatus.label}
-                    </Badge>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[28px] sm:leading-9">
+            {productOverview.name}
+          </h1>
+          {meta.length > 0 && (
+            <p className="text-sm text-muted-foreground">{meta.join(" · ")}</p>
+          )}
         </div>
 
-        {/* Quick Details */}
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <DetailItem label="Unit" value={productOverview.unit} />
-          <DetailItem
-            label="Location"
-            value={productOverview.location || "N/A"}
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3">
+          <StatCell
+            label="Current Stock"
+            value={metrics.currentStock.toLocaleString()}
+            unit={unit}
+            large
           />
-          <DetailItem
+          <StatCell
+            label="Unit Cost"
+            value={
+              metrics.unitCost != null
+                ? formatCurrency(metrics.unitCost, 2)
+                : "N/A"
+            }
+            large
+          />
+          <StatCell
+            label="Total Value"
+            value={totalValue != null ? formatCurrency(totalValue) : "N/A"}
+            large
+            muted
+          />
+          <StatCell
             label="Reorder Qty"
-            value={`${productOverview.reorderQty} ${productOverview.unit}`}
+            value={productOverview.reorderQty.toLocaleString()}
+            unit={unit}
           />
-          <DetailItem
-            label="Last Updated"
-            value={formatDate(productOverview.lastUpdatedAt)}
+          <StatCell
+            label="Min Order Qty"
+            value={productOverview.minOrderQty.toLocaleString()}
+            unit={unit}
+          />
+          <StatCell
+            label="Max Order Qty"
+            value={productOverview.maxOrderQty.toLocaleString()}
+            unit={unit}
           />
         </div>
+
+        {productOverview.description && (
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {productOverview.description}
+          </p>
+        )}
       </div>
-    </div>
+    </section>
   );
 }
 
-function DetailItem({ label, value }: { label: string; value: string }) {
+function StatCell({
+  label,
+  value,
+  unit,
+  large,
+  muted,
+}: {
+  label: string;
+  value: string;
+  unit?: string;
+  large?: boolean;
+  muted?: boolean;
+}) {
   return (
-    <div className="rounded-lg bg-background p-3 border border-border">
-      <div className="text-xs font-medium text-muted-foreground mb-1">
-        {label}
-      </div>
-      <div className="text-sm font-semibold text-foreground">{value}</div>
+    <div
+      className={cn(
+        "flex flex-col gap-1.5 px-5 py-4",
+        muted ? "bg-muted/40" : "bg-card",
+      )}
+    >
+      <span className="text-[13px] text-muted-foreground">{label}</span>
+      <span
+        className={cn(
+          "truncate font-semibold text-foreground",
+          large ? "text-2xl" : "text-xl",
+        )}
+      >
+        {value}
+        {unit && (
+          <span className="ml-1 text-sm font-medium text-muted-foreground">
+            {unit}
+          </span>
+        )}
+      </span>
     </div>
   );
-}
-
-function formatDate(date?: Date): string {
-  if (!date) return "N/A";
-  return new Date(date).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
 }

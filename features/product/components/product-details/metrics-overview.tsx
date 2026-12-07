@@ -1,173 +1,166 @@
-'use client';
+"use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { BarChart3, ShoppingCart, TrendingUp, Package, Wallet, Coins } from 'lucide-react';
-import { ProductMetrics } from '../../types/product-details.type';
+import type { ReactNode } from "react";
+import { BarChart3, PackageSearch, ShoppingCart, Undo2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import type {
+  ProductHistorySummary,
+  ProductMetrics,
+} from "../../types/product-details.type";
+import { formatCurrency, plural } from "./format";
 
 interface MetricsOverviewProps {
   metrics: ProductMetrics;
+  summary: ProductHistorySummary;
+  unit: string;
 }
 
-export function MetricsOverview({ metrics }: MetricsOverviewProps) {
-  const profitPerUnit = metrics.averageSellingPrice - metrics.averagePurchasePrice;
+export function MetricsOverview({
+  metrics,
+  summary,
+  unit,
+}: MetricsOverviewProps) {
+  const profitPerUnit =
+    metrics.averageSellingPrice - metrics.averagePurchasePrice;
   const totalProfit = profitPerUnit * metrics.totalSoldQty;
-  const totalValue =
-    metrics.unitCost != null ? metrics.unitCost * metrics.currentStock : null;
+  const returnRate =
+    metrics.totalSoldQty > 0
+      ? (summary.approvedReturnQty / metrics.totalSoldQty) * 100
+      : null;
 
   return (
-    <div>
-      <h2 className="text-xl font-bold text-foreground mb-6">Key Metrics</h2>
+    <section
+      aria-label="Product metrics"
+      className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+    >
+      <MetricCard
+        title="Total Purchased"
+        tone="blue"
+        icon={<ShoppingCart className="h-[18px] w-[18px]" />}
+        value={metrics.totalPurchasedQty.toLocaleString()}
+        unit={unit}
+        footer={`${formatCurrency(metrics.totalPurchaseValue)} across ${plural(summary.purchaseCount, "order")}`}
+      />
+      <MetricCard
+        title="Total Sold"
+        tone="violet"
+        icon={<PackageSearch className="h-[18px] w-[18px]" />}
+        value={metrics.totalSoldQty.toLocaleString()}
+        unit={unit}
+        footer={`${formatCurrency(metrics.totalSalesValue)} across ${plural(summary.saleCount, "sale")}`}
+      />
+      <MetricCard
+        title="Total Returned"
+        tone="amber"
+        icon={<Undo2 className="h-[18px] w-[18px]" />}
+        value={summary.approvedReturnQty.toLocaleString()}
+        unit={unit}
+        footer={[
+          returnRate != null ? `${returnRate.toFixed(1)}% of sold` : null,
+          plural(summary.returnCount, "return"),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      />
+      <MetricCard
+        title="Total Profit"
+        tone="emerald"
+        icon={<BarChart3 className="h-[18px] w-[18px]" />}
+        value={formatCurrency(totalProfit)}
+        footer={
+          <div className="space-y-1.5 border-t border-emerald-200/70 pt-2.5">
+            <PriceRow
+              label="Avg. purchase price"
+              value={formatCurrency(metrics.averagePurchasePrice, 2)}
+            />
+            <PriceRow
+              label="Avg. selling price"
+              value={formatCurrency(metrics.averageSellingPrice, 2)}
+            />
+          </div>
+        }
+      />
+    </section>
+  );
+}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {/* Inventory Section */}
-        <MetricCard
-          title="Current Stock"
-          value={metrics.currentStock.toString()}
-          subtitle="Units in warehouse"
-          icon={<Package className="h-5 w-5" />}
-          color="bg-blue-50 text-blue-700"
-          borderColor="border-blue-200"
-        />
+const TONES = {
+  blue: {
+    card: "border-blue-100 bg-blue-50/60",
+    icon: "bg-blue-100 text-blue-700",
+  },
+  violet: {
+    card: "border-violet-100 bg-violet-50/60",
+    icon: "bg-violet-100 text-violet-700",
+  },
+  amber: {
+    card: "border-amber-100 bg-amber-50/60",
+    icon: "bg-amber-100 text-amber-700",
+  },
+  emerald: {
+    card: "border-emerald-100 bg-emerald-50/60",
+    icon: "bg-emerald-100 text-emerald-700",
+  },
+} as const;
 
-        <MetricCard
-          title="Unit Cost"
-          value={metrics.unitCost != null ? `₹${metrics.unitCost.toFixed(2)}` : 'N/A'}
-          subtitle="Cost price per unit"
-          icon={<Wallet className="h-5 w-5" />}
-          color="bg-teal-50 text-teal-700"
-          borderColor="border-teal-200"
-        />
-
-        <MetricCard
-          title="Total Value"
-          value={totalValue != null ? `₹${totalValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'N/A'}
-          subtitle="Unit cost × current stock"
-          icon={<Coins className="h-5 w-5" />}
-          color="bg-indigo-50 text-indigo-700"
-          borderColor="border-indigo-200"
-        />
-
-        {/* Purchase Section */}
-        <MetricCard
-          title="Total Purchased"
-          value={`${metrics.totalPurchasedQty.toLocaleString()}`}
-          subtitle={`₹${metrics.totalPurchaseValue.toLocaleString()}`}
-          icon={<ShoppingCart className="h-5 w-5" />}
-          color="bg-purple-50 text-purple-700"
-          borderColor="border-purple-200"
-        />
-
-        {/* Sales Section */}
-        <MetricCard
-          title="Total Sold"
-          value={`${metrics.totalSoldQty.toLocaleString()}`}
-          subtitle={`₹${metrics.totalSalesValue.toLocaleString()}`}
-          icon={<TrendingUp className="h-5 w-5" />}
-          color="bg-green-50 text-green-700"
-          borderColor="border-green-200"
-        />
-
-        {/* Profit Section */}
-        <MetricCard
-          title="Total Profit"
-          value={`₹${totalProfit.toLocaleString()}`}
-          subtitle={`Per unit: ₹${profitPerUnit.toFixed(2)}`}
-          icon={<BarChart3 className="h-5 w-5" />}
-          color="bg-amber-50 text-amber-700"
-          borderColor="border-amber-200"
-        />
+function MetricCard({
+  title,
+  tone,
+  icon,
+  badge,
+  value,
+  unit,
+  footer,
+}: {
+  title: string;
+  tone: keyof typeof TONES;
+  icon: ReactNode;
+  badge?: ReactNode;
+  value: string;
+  unit?: string;
+  footer: ReactNode;
+}) {
+  const t = TONES[tone];
+  return (
+    <div className={cn("flex flex-col gap-3 rounded-xl border p-5", t.card)}>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <span
+            className={cn(
+              "flex h-9 w-9 items-center justify-center rounded-lg",
+              t.icon,
+            )}
+          >
+            {icon}
+          </span>
+          <span className="text-sm font-medium text-foreground/80">
+            {title}
+          </span>
+        </div>
+        {badge}
       </div>
-
-      {/* Detailed Metrics Grid */}
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <DetailMetricCard
-          label="Average Purchase Price"
-          value={`₹${metrics.averagePurchasePrice.toFixed(2)}`}
-          latest={`Latest: ₹${metrics.latestPurchasePrice?.toFixed(2) || 'N/A'}`}
-          date={metrics.lastPurchaseDate ? formatDate(metrics.lastPurchaseDate) : 'N/A'}
-        />
-
-        <DetailMetricCard
-          label="Average Selling Price"
-          value={`₹${metrics.averageSellingPrice.toFixed(2)}`}
-          latest={`Latest: ₹${metrics.latestSellingPrice?.toFixed(2) || 'N/A'}`}
-          date={metrics.lastSaleDate ? formatDate(metrics.lastSaleDate) : 'N/A'}
-        />
-
-        {/* <DetailMetricCard
-          label="Stock Turnover"
-          value={`${(metrics.totalSoldQty / metrics.currentStock).toFixed(2)}x`}
-          latest={`Opening: ${metrics.openingStock} units`}
-          date={`Current: ${metrics.currentStock} units`}
-        /> */}
-      </div>
+      <span className="text-[28px] font-semibold leading-9 text-foreground">
+        {value}
+        {unit && (
+          <span className="ml-1 text-sm font-medium text-muted-foreground">
+            {unit}
+          </span>
+        )}
+      </span>
+      {typeof footer === "string" ? (
+        <span className="text-[13px] text-muted-foreground">{footer}</span>
+      ) : (
+        footer
+      )}
     </div>
   );
 }
 
-interface MetricCardProps {
-  title: string;
-  value: string;
-  subtitle: string;
-  icon: React.ReactNode;
-  color: string;
-  borderColor: string;
-}
-
-function MetricCard({
-  title,
-  value,
-  subtitle,
-  icon,
-  color,
-  borderColor,
-}: MetricCardProps) {
+function PriceRow({ label, value }: { label: string; value: string }) {
   return (
-    <Card className={`border-2 ${borderColor} bg-card`}>
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-sm font-medium text-muted-foreground">
-            {title}
-          </CardTitle>
-          <div className={`rounded-lg p-2.5 ${color}`}>{icon}</div>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <div className="text-2xl font-bold text-foreground mb-1">{value}</div>
-        <div className="text-xs text-muted-foreground">{subtitle}</div>
-      </CardContent>
-    </Card>
+    <div className="flex justify-between text-[13px]">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="font-medium text-foreground">{value}</span>
+    </div>
   );
-}
-
-interface DetailMetricCardProps {
-  label: string;
-  value: string;
-  latest: string;
-  date: string;
-}
-
-function DetailMetricCard({ label, value, latest, date }: DetailMetricCardProps) {
-  return (
-    <Card className="bg-card border border-border">
-      <CardContent>
-        <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-          {label}
-        </div>
-        <div className="text-2xl font-bold text-foreground mb-3">{value}</div>
-        <div className="space-y-1 text-xs text-muted-foreground">
-          <div>{latest}</div>
-          <div>{date}</div>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function formatDate(date: Date): string {
-  return new Date(date).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
 }

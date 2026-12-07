@@ -1,4 +1,4 @@
-import { and, avg, desc, eq, sql, sum } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { purchaseItems, purchases } from "@/db/schema";
@@ -7,44 +7,39 @@ export async function getProductPurchaseMetrics(
   productId: string,
   companyId: string,
 ) {
-  const [metrics] = await db
-    .select({
-      totalPurchasedQty:
-        sql<number>`coalesce(sum(${purchaseItems.quantity}), 0)`,
+  const [[metrics], [latestPurchase]] = await Promise.all([
+    db
+      .select({
+        totalPurchasedQty: sql<number>`coalesce(sum(${purchaseItems.quantity}), 0)`,
 
-      totalPurchaseValue:
-        sql<number>`coalesce(sum(${purchaseItems.lineTotal}), 0)`,
+        totalPurchaseValue: sql<number>`coalesce(sum(${purchaseItems.lineTotal}), 0)`,
 
-      averagePurchasePrice:
-        sql<number>`coalesce(avg(${purchaseItems.purchasePrice}), 0)`,
-    })
-    .from(purchaseItems)
-    .innerJoin(
-      purchases,
-      eq(purchaseItems.purchaseId, purchases.id),
-    )
-    .where(
-      and(
-        eq(purchaseItems.productId, productId),
-        eq(purchases.companyId, companyId),
+        averagePurchasePrice: sql<number>`coalesce(avg(${purchaseItems.purchasePrice}), 0)`,
+      })
+      .from(purchaseItems)
+      .innerJoin(purchases, eq(purchaseItems.purchaseId, purchases.id))
+      .where(
+        and(
+          eq(purchaseItems.productId, productId),
+          eq(purchases.companyId, companyId),
+        ),
       ),
-    );
-
-  const latestPurchase = await db.query.purchaseItems.findFirst({
-    where: eq(purchaseItems.productId, productId),
-    columns: {
-      purchasePrice: true,
-    },
-    with: {
-      purchase: {
-        columns: {
-          purchaseDate: true,
-          companyId: true,
-        },
-      },
-    },
-    orderBy: (purchaseItems, { desc }) => [desc(purchaseItems.purchaseId)],
-  });
+    db
+      .select({
+        purchasePrice: purchaseItems.purchasePrice,
+        purchaseDate: purchases.purchaseDate,
+      })
+      .from(purchaseItems)
+      .innerJoin(purchases, eq(purchaseItems.purchaseId, purchases.id))
+      .where(
+        and(
+          eq(purchaseItems.productId, productId),
+          eq(purchases.companyId, companyId),
+        ),
+      )
+      .orderBy(desc(purchases.purchaseDate))
+      .limit(1),
+  ]);
 
   return {
     totalPurchasedQty: Number(metrics.totalPurchasedQty),
@@ -53,6 +48,6 @@ export async function getProductPurchaseMetrics(
     latestPurchasePrice: latestPurchase?.purchasePrice
       ? Number(latestPurchase.purchasePrice)
       : undefined,
-    lastPurchaseDate: latestPurchase?.purchase.purchaseDate,
+    lastPurchaseDate: latestPurchase?.purchaseDate,
   };
 }

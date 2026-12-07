@@ -1,112 +1,107 @@
-'use client';
+"use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Mail, Phone, Calendar, DollarSign } from 'lucide-react';
-import { ProductSupplier } from '../../types/product.types';
+import { ProductSupplier } from "../../types/product.types";
+import { TablePagination, usePagination } from "./table-pagination";
 
-interface SuppliersListProps {
+interface SuppliersTableProps {
   suppliers: ProductSupplier[];
 }
 
-export function SuppliersList({ suppliers }: SuppliersListProps) {
-  const activeSuppliers = suppliers.filter((s) => s.isActive);
-  const inactiveCount = suppliers.length - activeSuppliers.length;
+export function SuppliersTable({ suppliers }: SuppliersTableProps) {
+  // Active suppliers first.
+  const sorted = [...suppliers].sort(
+    (a, b) => Number(b.isActive) - Number(a.isActive),
+  );
+  const pager = usePagination(sorted);
+
+  if (suppliers.length === 0) {
+    return (
+      <p className="py-10 text-center text-sm text-muted-foreground">
+        No suppliers linked to this product.
+      </p>
+    );
+  }
 
   return (
-    <Card className="bg-card border border-border">
-      <CardHeader className="border-b border-border pb-4">
-        <div className="flex items-center justify-between">
-          <CardTitle>Suppliers</CardTitle>
-          <Badge variant="secondary">{activeSuppliers.length} Active</Badge>
-        </div>
-      </CardHeader>
-      <CardContent className="p-0">
-        {/* Active Suppliers */}
-        <div className="divide-y divide-border">
-          {activeSuppliers.map((supplier) => (
-            <SupplierCard key={supplier.id} supplier={supplier} />
-          ))}
-        </div>
-
-        {/* Inactive Suppliers */}
-        {inactiveCount > 0 && (
-          <div className="border-t border-border p-4 bg-muted/30">
-            <div className="text-xs font-medium text-muted-foreground mb-2">
-              {inactiveCount} Inactive Supplier{inactiveCount !== 1 ? 's' : ''}
-            </div>
-            <div className="space-y-2">
-              {suppliers
-                .filter((s) => !s.isActive)
-                .map((supplier) => (
-                  <div
-                    key={supplier.id}
-                    className="text-sm text-muted-foreground opacity-60 flex items-center justify-between"
+    <>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[760px] text-sm">
+          <thead>
+            <tr className="bg-muted/40 text-left text-muted-foreground">
+              <th className="px-4 py-3 font-medium">Supplier</th>
+              <th className="px-4 py-3 font-medium">Contact</th>
+              <th className="px-4 py-3 font-medium">Email</th>
+              <th className="px-4 py-3 font-medium">Phone</th>
+              <th className="px-4 py-3 text-right font-medium">Lead Time</th>
+              <th className="px-4 py-3 font-medium">Payment Term</th>
+              <th className="px-4 py-3 font-medium">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pager.rows?.map((s) => (
+              <tr
+                key={s.id}
+                className="border-t border-border/60 transition-colors hover:bg-muted/30"
+              >
+                <td className="px-4 py-3.5 font-medium text-foreground">
+                  {s.companyName}
+                </td>
+                <td className="px-4 py-3.5 text-foreground">
+                  {s.contactPersonName || "—"}
+                </td>
+                <td className="px-4 py-3.5 text-muted-foreground">
+                  {s.email ? (
+                    <a
+                      href={`mailto:${s.email}`}
+                      className="hover:text-foreground hover:underline"
+                    >
+                      {s.email}
+                    </a>
+                  ) : (
+                    "—"
+                  )}
+                </td>
+                <td className="px-4 py-3.5 text-muted-foreground">
+                  {s.phone ? (
+                    <a
+                      href={`tel:${s.phone}`}
+                      className="hover:text-foreground hover:underline"
+                    >
+                      {s.phone}
+                    </a>
+                  ) : (
+                    "—"
+                  )}
+                </td>
+                <td className="px-4 py-3.5 text-right text-foreground">
+                  {s.estimatedDeliveryPeriod != null
+                    ? `${s.estimatedDeliveryPeriod} days`
+                    : "—"}
+                </td>
+                <td className="px-4 py-3.5 text-foreground">
+                  {s.paymentTerm || "—"}
+                </td>
+                <td className="px-4 py-3.5">
+                  <span
+                    className={
+                      s.isActive
+                        ? "rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700"
+                        : "rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground"
+                    }
                   >
-                    <span>{supplier.companyName}</span>
-                    <Badge variant="outline" className="bg-muted">
-                      Inactive
-                    </Badge>
-                  </div>
-                ))}
-            </div>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+                    {s.isActive ? "Active" : "Inactive"}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <TablePagination
+        {...pager}
+        label="suppliers"
+        onPageChange={pager.setPage}
+      />
+    </>
   );
 }
-
-function SupplierCard({ supplier }: { supplier: ProductSupplier }) {
-  return (
-    <div className="p-4 hover:bg-muted/30 transition-colors">
-      <div className="flex items-start justify-between mb-3">
-        <div>
-          <h3 className="font-semibold text-foreground">{supplier.companyName}</h3>
-          {supplier.contactPersonName && (
-            <p className="text-sm text-muted-foreground">{supplier.contactPersonName}</p>
-          )}
-        </div>
-      </div>
-
-      {/* Contact Info */}
-      <div className="space-y-1.5 mb-3">
-        {supplier.email && (
-          <a
-            href={`mailto:${supplier.email}`}
-            className="flex items-center gap-2 text-xs text-muted-foreground hover:text-primary transition-colors"
-          >
-            <Mail className="h-3.5 w-3.5" />
-            {supplier.email}
-          </a>
-        )}
-        {supplier.phone && (
-          <a
-            href={`tel:${supplier.phone}`}
-            className="flex items-center gap-2 text-xs text-muted-foreground hover:text-primary transition-colors"
-          >
-            <Phone className="h-3.5 w-3.5" />
-            {supplier.phone}
-          </a>
-        )}
-      </div>
-
-      {/* Details Tags */}
-      <div className="flex flex-wrap gap-1.5">
-        {supplier.estimatedDeliveryPeriod && (
-          <Badge variant="outline" className="text-xs gap-1.5">
-            <Calendar className="h-3 w-3" />
-            {supplier.estimatedDeliveryPeriod} days
-          </Badge>
-        )}
-        {supplier.paymentTerm && (
-          <Badge variant="outline" className="text-xs gap-1.5">
-            <DollarSign className="h-3 w-3" />
-            {supplier.paymentTerm}
-          </Badge>
-        )}
-      </div>
-    </div>
-  );
-}
-

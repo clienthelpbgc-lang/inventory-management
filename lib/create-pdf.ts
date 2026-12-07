@@ -12,6 +12,9 @@ type CreatePDFParams = {
   rows: (string | number)[][]
 
   orientation?: "portrait" | "landscape"
+
+  /** Optional extra line under the title, e.g. the applied date range. */
+  subtitle?: string
 }
 
 export function createPDF({
@@ -20,6 +23,7 @@ export function createPDF({
   headers,
   rows,
   orientation = "landscape",
+  subtitle,
 }: CreatePDFParams) {
   const doc = new jsPDF({
     orientation,
@@ -33,12 +37,16 @@ export function createPDF({
 
   doc.text(`Generated on ${new Date().toLocaleString()}`, 14, 28)
 
+  if (subtitle) {
+    doc.text(subtitle, 14, 34)
+  }
+
   autoTable(doc, {
     head: [headers],
 
     body: rows,
 
-    startY: 36,
+    startY: subtitle ? 42 : 36,
 
     theme: "grid",
 

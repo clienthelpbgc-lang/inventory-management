@@ -1,41 +1,68 @@
-'use client';
+"use client";
 
-import { ProductHeader } from './product-header';
-import { MetricsOverview } from './metrics-overview';
-import { SuppliersList } from './suppliers-list';
-import { HistoryTables } from './history-tables';
-import type { ProductDashboard } from '../../types/product-details.type';
+import Link from "next/link";
+import { ChevronRight, Pencil } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/features/auth/providers/use-auth.provider";
+import { can } from "@/features/auth/constants/permissions";
+import { ProductHeader } from "./product-header";
+import { MetricsOverview } from "./metrics-overview";
+import { HistoryTables } from "./history-tables";
+import type { ProductDashboard } from "../../types/product-details.type";
 
 interface ProductDashboardProps {
   product: ProductDashboard;
 }
 
 export function ProductDashboardMain({ product }: ProductDashboardProps) {
+  const { user } = useAuth();
+  const canUpdate = can(user?.role, "product:update");
+
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header with product info */}
-      <ProductHeader product={product} />
+    <div>
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground"
+          >
+            <Link href="/inventory" className="hover:text-foreground">
+              Inventory
+            </Link>
+            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="truncate font-medium text-foreground">
+              {product.productOverview.name}
+            </span>
+          </nav>
 
-      {/* Main content */}
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        {/* Metrics Overview */}
-        <MetricsOverview metrics={product.metrics} />
-
-        {/* Suppliers and History Section */}
-        <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-3">
-          {/* Suppliers */}
-          <div className="lg:col-span-1">
-            <SuppliersList suppliers={product.suppliers} />
-          </div>
-
-          {/* History Tables */}
-          <div className="lg:col-span-2">
-            <HistoryTables
-              purchaseHistory={product.purchaseHistory}
-              saleHistory={product.saleHistory}
-            />
-          </div>
+          {canUpdate && (
+            <Button asChild variant="outline" className="gap-2">
+              <Link
+                href={`/inventory/update/${product.id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Pencil className="h-4 w-4" aria-hidden="true" />
+                Edit product
+              </Link>
+            </Button>
+          )}
         </div>
+
+        <ProductHeader product={product} />
+
+        <MetricsOverview
+          metrics={product.metrics}
+          summary={product.historySummary}
+          unit={product.productOverview.unit}
+        />
+
+        <HistoryTables
+          productId={product.id}
+          productName={product.productOverview.name}
+          summary={product.historySummary}
+          suppliers={product.suppliers}
+        />
       </div>
     </div>
   );

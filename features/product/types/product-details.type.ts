@@ -1,3 +1,7 @@
+import type {
+  SaleReturnStatus,
+  SaleReturnType,
+} from "@/features/returns/constants/sale-return-status";
 import { ProductSupplier } from "./product.types";
 
 export type PurchaseHistory = {
@@ -22,6 +26,17 @@ export type SaleHistory = {
   workOrderNumber?: string;
   challanNumber?: string;
   invoiceNumber?: string;
+};
+
+export type ReturnHistory = {
+  returnQty: number;
+  returnNumber: string;
+  returnType: SaleReturnType;
+  returnDate: string | Date;
+  status: SaleReturnStatus;
+  reason?: string;
+  saleNumber?: string;
+  returnedBy?: string;
 };
 
 export type ProductMetrics = {
@@ -59,11 +74,33 @@ export type ProductOverview = {
   lastUpdatedAt?: Date;
 };
 
-export type ProductDashboard= {
+export type ProductHistorySummary = {
+  purchaseCount: number;
+  saleCount: number;
+  returnCount: number;
+  approvedReturnQty: number;
+};
+
+export type ProductHistoryType = "purchase" | "sale" | "return";
+
+export type Paginated<T> = {
+  data: T[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+};
+
+export type ProductHistoryMap = {
+  purchase: PurchaseHistory[];
+  sale: SaleHistory[];
+  return: ReturnHistory[];
+};
+
+export type ProductDashboard = {
   id: string;
   productOverview: ProductOverview;
   metrics: ProductMetrics;
   suppliers: ProductSupplier[];
-  purchaseHistory: PurchaseHistory[];
-  saleHistory: SaleHistory[];
+  historySummary: ProductHistorySummary;
 };
