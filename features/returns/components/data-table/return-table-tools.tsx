@@ -4,12 +4,13 @@ import { Loader2, Search, SlidersHorizontal, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DateRangeFilter } from "@/components/date-range-filter";
 
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 import {
   SALE_RETURN_STATUS_CONFIG,
@@ -93,15 +94,15 @@ export function ReturnTableTools({
           )}
         </Button>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+        <Popover>
+          <PopoverTrigger asChild>
             <Button variant="outline">
               <SlidersHorizontal className="mr-2 h-4 w-4" />
               Filters
             </Button>
-          </DropdownMenuTrigger>
+          </PopoverTrigger>
 
-          <DropdownMenuContent align="end" className="w-80 bg-white p-4">
+          <PopoverContent align="end" className="max-h-(--radix-popover-content-available-height) overflow-y-auto w-80 bg-white p-4">
             <div>
               <h4 className="mb-3 text-sm font-semibold">Status</h4>
 
@@ -171,38 +172,15 @@ export function ReturnTableTools({
             <div>
               <h4 className="mb-3 text-sm font-semibold">Date Range</h4>
 
-              <div className="space-y-3">
-                <div>
-                  <label className="mb-1 block text-xs text-muted-foreground">
-                    Start Date
-                  </label>
-
-                  <Input
-                    type="date"
-                    value={startDate ?? ""}
-                    onChange={(e) =>
-                      onStartDateChange(e.target.value || undefined)
-                    }
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs text-muted-foreground">
-                    End Date
-                  </label>
-
-                  <Input
-                    type="date"
-                    value={endDate ?? ""}
-                    onChange={(e) =>
-                      onEndDateChange(e.target.value || undefined)
-                    }
-                  />
-                </div>
-              </div>
+              <DateRangeFilter
+                startDate={startDate}
+                endDate={endDate}
+                onStartDateChange={onStartDateChange}
+                onEndDateChange={onEndDateChange}
+              />
             </div>
-          </DropdownMenuContent>
-        </DropdownMenu>
+          </PopoverContent>
+        </Popover>
 
         <Button
           variant="outline"

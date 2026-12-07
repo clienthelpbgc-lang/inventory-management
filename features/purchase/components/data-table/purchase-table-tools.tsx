@@ -5,12 +5,13 @@ import { Search, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { DateRangeFilter } from "@/components/date-range-filter";
 
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 import { PurchaseExportButton } from "../purchase-pdf-button";
 import { GetPurchasesParams } from "../../types/purchase.type";
@@ -89,17 +90,17 @@ export function PurchaseTableTools({
       <div className="flex items-center gap-3">
         <PurchaseExportButton filters={exportFilters} />
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+        <Popover>
+          <PopoverTrigger asChild>
             <Button variant="outline">
               <SlidersHorizontal className="mr-2 h-4 w-4" />
               Filters
             </Button>
-          </DropdownMenuTrigger>
+          </PopoverTrigger>
 
-          <DropdownMenuContent
+          <PopoverContent
             align="end"
-            className="w-[420px] space-y-6 p-4"
+            className="max-h-(--radix-popover-content-available-height) overflow-y-auto w-[420px] space-y-6 p-4"
           >
             <SupplierFilterSection
               suppliers={suppliers}
@@ -112,27 +113,12 @@ export function PurchaseTableTools({
                 Date Range
               </h4>
 
-              <div className="grid grid-cols-2 gap-3">
-                <Input
-                  type="date"
-                  value={startDate ?? ""}
-                  onChange={(e) =>
-                    onStartDateChange(
-                      e.target.value || undefined,
-                    )
-                  }
-                />
-
-                <Input
-                  type="date"
-                  value={endDate ?? ""}
-                  onChange={(e) =>
-                    onEndDateChange(
-                      e.target.value || undefined,
-                    )
-                  }
-                />
-              </div>
+              <DateRangeFilter
+                startDate={startDate}
+                endDate={endDate}
+                onStartDateChange={onStartDateChange}
+                onEndDateChange={onEndDateChange}
+              />
             </div>
 
             <div className="space-y-3">
@@ -184,8 +170,8 @@ export function PurchaseTableTools({
                 </option>
               </select>
             </div>
-          </DropdownMenuContent>
-        </DropdownMenu>
+          </PopoverContent>
+        </Popover>
 
         <Button
           variant="outline"
