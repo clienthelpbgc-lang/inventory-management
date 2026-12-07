@@ -50,42 +50,51 @@ export async function approveSaleReturn(
       }
 
       for (const item of saleReturn.items) {
-        const saleItem = await tx.query.saleItems.findFirst({
-          where: eq(saleItems.id, item.saleItemId),
+        // Direct returns have no sale line to track against; they are created
+        // already approved, so this is only a safety net.
+        if (item.saleItemId) {
+          const saleItem = await tx.query.saleItems.findFirst({
+            where: eq(saleItems.id, item.saleItemId),
 
-          columns: {
-            quantity: true,
-            returnedQty: true,
-          },
-        });
+            columns: {
+              quantity: true,
+              returnedQty: true,
+            },
+          });
 
-        if (!saleItem) {
-          throw new NotFoundError("Sale item no longer exists.");
-        }
+          if (!saleItem) {
+            throw new NotFoundError("Sale item no longer exists.");
+          }
 
-        const returnableQty = roundQty(
-          saleItem.quantity - saleItem.returnedQty,
-        );
-
-        if (item.quantity > returnableQty) {
-          throw new BusinessRuleError(
-            "This return can no longer be approved as-is — the sold quantity has already been returned elsewhere. Reject it instead.",
+          const returnableQty = roundQty(
+            saleItem.quantity - saleItem.returnedQty,
           );
-        }
 
-        await tx
-          .update(saleItems)
-          .set({
-            returnedQty: sql`${saleItems.returnedQty} + ${item.quantity}`,
-          })
-          .where(eq(saleItems.id, item.saleItemId));
+          if (item.quantity > returnableQty) {
+            throw new BusinessRuleError(
+              "This return can no longer be approved as-is — the sold quantity has already been returned elsewhere. Reject it instead.",
+            );
+          }
+
+          await tx
+            .update(saleItems)
+            .set({
+              returnedQty: sql`${saleItems.returnedQty} + ${item.quantity}`,
+            })
+            .where(eq(saleItems.id, item.saleItemId));
+        }
 
         await tx
           .update(products)
           .set({
             currentStock: sql`${products.currentStock} + ${item.quantity}`,
           })
-          .where(eq(products.id, item.productId));
+          .where(
+            and(
+              eq(products.id, item.productId),
+              eq(products.companyId, companyId),
+            ),
+          );
       }
 
       const [updated] = await tx

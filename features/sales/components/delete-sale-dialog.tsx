@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2, Trash2 } from "lucide-react";
+import axios from "axios";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -37,9 +38,12 @@ export function DeleteSaleDialog({
 
       toast.success("Sale deleted successfully");
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Failed to delete sale",
-      );
+      const message = axios.isAxiosError(error)
+        ? (error.response?.data?.error?.message ??
+          error.response?.data?.message)
+        : undefined;
+
+      toast.error(message ?? "Failed to delete sale");
     }
   }
 

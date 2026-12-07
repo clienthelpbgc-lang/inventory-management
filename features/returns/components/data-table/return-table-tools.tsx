@@ -11,8 +11,17 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-import { SALE_RETURN_STATUS_CONFIG } from "../../constants/sale-return-status";
-import { SaleReturnStatus } from "../../constants/sale-return-status";
+import {
+  SALE_RETURN_STATUS_CONFIG,
+  SALE_RETURN_TYPE,
+  SaleReturnStatus,
+  SaleReturnType,
+} from "../../constants/sale-return-status";
+
+const RETURN_TYPE_OPTIONS: { value: SaleReturnType; label: string }[] = [
+  { value: SALE_RETURN_TYPE.AGAINST_SALE, label: "Against Outgoing" },
+  { value: SALE_RETURN_TYPE.DIRECT, label: "Without Outgoing" },
+];
 import { useExportSaleReturnsPdf } from "../../hooks/use-export-return";
 
 type ReturnTableToolsProps = {
@@ -21,6 +30,9 @@ type ReturnTableToolsProps = {
 
   status?: SaleReturnStatus;
   onStatusChange: (value?: SaleReturnStatus) => void;
+
+  returnType?: SaleReturnType;
+  onReturnTypeChange: (value?: SaleReturnType) => void;
 
   startDate?: string;
   endDate?: string;
@@ -34,13 +46,15 @@ export function ReturnTableTools({
   onSearchChange,
   status,
   onStatusChange,
+  returnType,
+  onReturnTypeChange,
   startDate,
   endDate,
   onStartDateChange,
   onEndDateChange,
 }: ReturnTableToolsProps) {
   const hasFilters =
-    !!search.trim() || !!status || !!startDate || !!endDate;
+    !!search.trim() || !!status || !!returnType || !!startDate || !!endDate;
   const { mutate: exportPdf, isPending } = useExportSaleReturnsPdf();
 
   return (
@@ -51,7 +65,7 @@ export function ReturnTableTools({
         <Input
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search return number..."
+          placeholder="Search return number or returned by..."
           className="pl-9"
         />
       </div>
@@ -62,6 +76,7 @@ export function ReturnTableTools({
             exportPdf({
               search,
               status,
+              returnType,
               startDate,
               endDate,
             })
@@ -123,6 +138,37 @@ export function ReturnTableTools({
             <div className="my-4 border-t" />
 
             <div>
+              <h4 className="mb-3 text-sm font-semibold">Type</h4>
+
+              <div className="space-y-2">
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="radio"
+                    checked={!returnType}
+                    onChange={() => onReturnTypeChange(undefined)}
+                  />
+                  All
+                </label>
+
+                {RETURN_TYPE_OPTIONS.map((option) => (
+                  <label
+                    key={option.value}
+                    className="flex items-center gap-2 text-sm"
+                  >
+                    <input
+                      type="radio"
+                      checked={returnType === option.value}
+                      onChange={() => onReturnTypeChange(option.value)}
+                    />
+                    {option.label}
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div className="my-4 border-t" />
+
+            <div>
               <h4 className="mb-3 text-sm font-semibold">Date Range</h4>
 
               <div className="space-y-3">
@@ -164,6 +210,7 @@ export function ReturnTableTools({
           onClick={() => {
             onSearchChange("");
             onStatusChange(undefined);
+            onReturnTypeChange(undefined);
             onStartDateChange(undefined);
             onEndDateChange(undefined);
           }}

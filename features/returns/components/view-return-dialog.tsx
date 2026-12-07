@@ -122,14 +122,25 @@ export function ViewReturnDialog({
                     <h2 className="text-xl font-bold tracking-tight">
                       {data.returnNumber}
                     </h2>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Against sale{" "}
-                      <span className="font-mono">{data.sale.saleNumber}</span>
-                      <span className="font-mono mt-2">
-                        {" "}
-                        / Sold To: {data.sale.soldTo ?? "N/A"}
-                      </span>
-                    </p>
+                    {data.sale ? (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Against sale{" "}
+                        <span className="font-mono">
+                          {data.sale.saleNumber}
+                        </span>
+                        <span className="font-mono mt-2">
+                          {" "}
+                          / Sold To: {data.sale.soldTo ?? "N/A"}
+                        </span>
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Direct return (no outgoing)
+                        {data.returnedBy && (
+                          <span> / Returned By: {data.returnedBy}</span>
+                        )}
+                      </p>
+                    )}
                   </div>
 
                   <Badge variant="outline" className={statusConfig?.className}>
@@ -151,7 +162,7 @@ export function ViewReturnDialog({
 
                       <div>
                         <p className="text-[11px] text-muted-foreground">
-                          Requested By
+                          {data.sale ? "Requested By" : "Recorded By"}
                         </p>
                         <p className="text-sm font-medium">
                           {data.createdByUser?.name ?? "—"}
@@ -167,20 +178,22 @@ export function ViewReturnDialog({
                         </div>
                       )}
 
-                      {data.status !== SALE_RETURN_STATUS.PENDING_APPROVAL && (
-                        <div>
-                          <p className="text-[11px] text-muted-foreground">
-                            {data.status === SALE_RETURN_STATUS.APPROVED
-                              ? "Approved By"
-                              : "Reviewed By"}
-                          </p>
-                          <p className="text-sm font-medium">
-                            {data.approvedByUser?.name ?? "—"}
-                            {data.approvedAt &&
-                              ` · ${format(new Date(data.approvedAt), "dd MMM yyyy, hh:mm a")}`}
-                          </p>
-                        </div>
-                      )}
+                      {/* Direct returns are approved by their creator on save. */}
+                      {data.sale &&
+                        data.status !== SALE_RETURN_STATUS.PENDING_APPROVAL && (
+                          <div>
+                            <p className="text-[11px] text-muted-foreground">
+                              {data.status === SALE_RETURN_STATUS.APPROVED
+                                ? "Approved By"
+                                : "Reviewed By"}
+                            </p>
+                            <p className="text-sm font-medium">
+                              {data.approvedByUser?.name ?? "—"}
+                              {data.approvedAt &&
+                                ` · ${format(new Date(data.approvedAt), "dd MMM yyyy, hh:mm a")}`}
+                            </p>
+                          </div>
+                        )}
 
                       {data.status === SALE_RETURN_STATUS.REJECTED &&
                         data.rejectionReason && (

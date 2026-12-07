@@ -4,7 +4,10 @@ import { useState } from "react";
 import { useDebounce } from "use-debounce";
 
 import { useSaleReturns } from "../../hooks/use-returns";
-import { SaleReturnStatus } from "../../constants/sale-return-status";
+import {
+  SaleReturnStatus,
+  SaleReturnType,
+} from "../../constants/sale-return-status";
 
 import { ReturnPagination } from "./return-pagination";
 import { ReturnTable } from "./return-table";
@@ -17,6 +20,8 @@ export function ReturnList() {
 
   const [status, setStatus] = useState<SaleReturnStatus>();
 
+  const [returnType, setReturnType] = useState<SaleReturnType>();
+
   const [startDate, setStartDate] = useState<string>();
   const [endDate, setEndDate] = useState<string>();
 
@@ -26,6 +31,7 @@ export function ReturnList() {
     page,
     search: debouncedSearch,
     status,
+    returnType,
     startDate,
     endDate,
   });
@@ -37,6 +43,11 @@ export function ReturnList() {
 
   function updateStatus(value?: SaleReturnStatus) {
     setStatus(value);
+    setPage(1);
+  }
+
+  function updateReturnType(value?: SaleReturnType) {
+    setReturnType(value);
     setPage(1);
   }
 
@@ -57,6 +68,8 @@ export function ReturnList() {
         onSearchChange={updateSearch}
         status={status}
         onStatusChange={updateStatus}
+        returnType={returnType}
+        onReturnTypeChange={updateReturnType}
         startDate={startDate}
         endDate={endDate}
         onStartDateChange={updateStartDate}

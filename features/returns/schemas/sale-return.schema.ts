@@ -1,5 +1,7 @@
 import { quantityColumn } from "@/lib/quantity";
+import { sql } from "drizzle-orm";
 import {
+  check,
   date,
   index,
   integer,
@@ -13,11 +15,21 @@ import {
 
 import { companies, sales, users } from "@/db/schema";
 
-import { SALE_RETURN_STATUS, SaleReturnStatus } from "../constants/sale-return-status";
+import {
+  SALE_RETURN_STATUS,
+  SALE_RETURN_TYPE,
+  SaleReturnStatus,
+  SaleReturnType,
+} from "../constants/sale-return-status";
 
 export const saleReturnStatusEnum = pgEnum(
   "sale_return_status",
   Object.values(SALE_RETURN_STATUS) as [string, ...string[]],
+);
+
+export const saleReturnTypeEnum = pgEnum(
+  "sale_return_type",
+  Object.values(SALE_RETURN_TYPE) as [string, ...string[]],
 );
 
 export const saleReturns = pgTable(
@@ -29,9 +41,17 @@ export const saleReturns = pgTable(
       .references(() => companies.id)
       .notNull(),
 
-    saleId: uuid("sale_id")
-      .references(() => sales.id)
-      .notNull(),
+    returnType: saleReturnTypeEnum("return_type")
+      .$type<SaleReturnType>()
+      .notNull()
+      .default(SALE_RETURN_TYPE.AGAINST_SALE),
+
+    // Null for DIRECT returns (no outgoing record to return against).
+    saleId: uuid("sale_id").references(() => sales.id),
+
+    // Who returned the goods — used for DIRECT returns, where there is no
+    // sale to take "Sold To" from.
+    returnedBy: text("returned_by"),
 
     returnNumber: text("return_number").notNull(),
 
@@ -83,6 +103,10 @@ export const saleReturns = pgTable(
     uniqueIndex("sale_returns_company_return_number_uidx").on(
       table.companyId,
       table.returnNumber,
+    ),
+    check(
+      "sale_returns_type_sale_id_check",
+      sql`(${table.returnType} = 'AGAINST_SALE' AND ${table.saleId} IS NOT NULL) OR (${table.returnType} = 'DIRECT' AND ${table.saleId} IS NULL)`,
     ),
   ],
 );

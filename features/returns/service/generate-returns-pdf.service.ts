@@ -5,7 +5,9 @@ import { format } from "date-fns";
 import { loadImageAsBase64 } from "@/features/purchase-request-order/service/purchase-order/helpers/loadImage";
 import {
   SALE_RETURN_STATUS_LABEL,
+  SALE_RETURN_TYPE,
   SaleReturnStatus,
+  SaleReturnType,
 } from "../constants/sale-return-status";
 import { GetSaleReturnsParams } from "../types/return.type";
 
@@ -17,8 +19,10 @@ export type SaleReturnExportRow = {
   totalItems: number;
   totalReturnedQty: number;
   createdAt: Date;
-  saleId: string;
-  saleNumber: string;
+  returnType: SaleReturnType;
+  returnedBy: string | null;
+  saleId: string | null;
+  saleNumber: string | null;
   soldTo: string | null;
 };
 
@@ -141,6 +145,12 @@ function drawFilterSummary(
     filterParts.push(`Status: ${SALE_RETURN_STATUS_LABEL[filters.status]}`);
   }
 
+  if (filters?.returnType) {
+    filterParts.push(
+      `Type: ${filters.returnType === SALE_RETURN_TYPE.DIRECT ? "Without Outgoing" : "Against Outgoing"}`,
+    );
+  }
+
   if (filters?.startDate || filters?.endDate) {
     const from = filters?.startDate
       ? format(new Date(filters.startDate), "dd MMM yyyy")
@@ -227,13 +237,21 @@ export async function generateReturnsPdf({
   autoTable(doc, {
     startY: y,
     head: [
-      ["Return #", "Sale #", "Sold To", "Return Date", "Items", "Qty", "Status"],
+      [
+        "Return #",
+        "Sale #",
+        "Customer",
+        "Return Date",
+        "Items",
+        "Qty",
+        "Status",
+      ],
     ],
 
     body: returns.map((saleReturn) => [
       saleReturn.returnNumber,
-      saleReturn.saleNumber,
-      saleReturn.soldTo ?? "-",
+      saleReturn.saleNumber ?? "Direct",
+      (saleReturn.saleId ? saleReturn.soldTo : saleReturn.returnedBy) ?? "-",
       format(new Date(saleReturn.returnDate), "dd MMM yyyy"),
       saleReturn.totalItems,
       saleReturn.totalReturnedQty,

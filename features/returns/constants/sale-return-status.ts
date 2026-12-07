@@ -30,3 +30,11 @@ export const SALE_RETURN_STATUS_CONFIG: Record<
     className: "bg-red-50 text-red-700 border-red-200",
   },
 };
+
+export const SALE_RETURN_TYPE = {
+  AGAINST_SALE: "AGAINST_SALE",
+  DIRECT: "DIRECT",
+} as const;
+
+export type SaleReturnType =
+  (typeof SALE_RETURN_TYPE)[keyof typeof SALE_RETURN_TYPE];

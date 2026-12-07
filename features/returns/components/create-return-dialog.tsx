@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { todayLocalDate } from "@/lib/format-date";
 import { roundQty } from "@/lib/quantity";
 import { AlertCircle, Loader2, PackageX, Undo2 } from "lucide-react";
 import axios from "axios";
@@ -20,6 +21,7 @@ import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   Table,
   TableBody,
@@ -32,7 +34,10 @@ import {
 import { useSale } from "@/features/sales/hooks/use-sale";
 
 import { useCreateSaleReturn } from "../hooks/use-create-return";
+import { DirectReturnForm } from "./direct-return-form";
 import { OutgoingPicker } from "./outgoing-picker";
+
+type ReturnMode = "AGAINST_SALE" | "DIRECT";
 
 type ReturnableSaleItem = {
   id: string;
@@ -52,16 +57,13 @@ type CreateReturnDialogProps = {
   children?: React.ReactNode;
 };
 
-function today() {
-  return new Date().toISOString().slice(0, 10);
-}
-
 export function CreateReturnDialog({
   saleId,
   saleNumber,
   children,
 }: CreateReturnDialogProps) {
   const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<ReturnMode>("AGAINST_SALE");
   const [pickedSale, setPickedSale] = useState<{
     id: string;
     saleNumber: string;
@@ -79,7 +81,7 @@ export function CreateReturnDialog({
 
   const { mutateAsync, isPending } = useCreateSaleReturn();
 
-  const [returnDate, setReturnDate] = useState(today);
+  const [returnDate, setReturnDate] = useState(todayLocalDate);
   const [reason, setReason] = useState("");
   const [quantities, setQuantities] = useState<Record<string, string>>({});
 
@@ -87,8 +89,9 @@ export function CreateReturnDialog({
     setOpen(nextOpen);
 
     if (!nextOpen) {
+      setMode("AGAINST_SALE");
       setPickedSale(null);
-      setReturnDate(today());
+      setReturnDate(todayLocalDate());
       setReason("");
       setQuantities({});
     }
@@ -147,6 +150,7 @@ export function CreateReturnDialog({
 
     try {
       await mutateAsync({
+        returnType: "AGAINST_SALE",
         saleId: selectedSale.id,
         returnDate,
         reason: reason.trim() || undefined,
@@ -193,11 +197,38 @@ export function CreateReturnDialog({
             <Undo2 className="h-4 w-4 text-muted-foreground" />
             {selectedSale
               ? `Create Return — ${selectedSale.saleNumber}`
-              : "Create Return — Select Outgoing"}
+              : mode === "DIRECT"
+                ? "Create Return — Without Outgoing"
+                : "Create Return — Select Outgoing"}
           </DialogTitle>
         </DialogHeader>
 
-        {!selectedSale ? (
+        {!selectedSale && (
+          <div className="shrink-0 px-5 pt-4">
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              value={mode}
+              onValueChange={(value) => {
+                if (value) setMode(value as ReturnMode);
+              }}
+            >
+              <ToggleGroupItem value="AGAINST_SALE" className="px-4 data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+                Against Outgoing
+              </ToggleGroupItem>
+              <ToggleGroupItem value="DIRECT" className="px-4 data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+                Without Outgoing
+              </ToggleGroupItem>
+            </ToggleGroup>
+          </div>
+        )}
+
+        {!selectedSale && mode === "DIRECT" ? (
+          <DirectReturnForm
+            onCancel={() => handleOpenChange(false)}
+            onCreated={() => handleOpenChange(false)}
+          />
+        ) : !selectedSale ? (
           <OutgoingPicker onSelect={setPickedSale} />
         ) : isLoading ? (
           <div className="flex flex-1 items-center justify-center">

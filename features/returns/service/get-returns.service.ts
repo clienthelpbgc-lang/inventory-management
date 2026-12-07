@@ -16,6 +16,7 @@ export async function getSaleReturns(
   {
     page = DEFAULT_PAGE,
     status,
+    returnType,
     startDate,
     endDate,
     search,
@@ -24,6 +25,7 @@ export async function getSaleReturns(
 ) {
   const whereClause = buildSaleReturnWhereClause(companyId, {
     status,
+    returnType,
     startDate,
     endDate,
     search,
@@ -38,12 +40,14 @@ export async function getSaleReturns(
       totalItems: saleReturns.totalItems,
       totalReturnedQty: saleReturns.totalReturnedQty,
       createdAt: saleReturns.createdAt,
+      returnType: saleReturns.returnType,
+      returnedBy: saleReturns.returnedBy,
       saleId: saleReturns.saleId,
       saleNumber: sales.saleNumber,
       soldTo: sales.soldTo,
     })
     .from(saleReturns)
-    .innerJoin(sales, eq(sales.id, saleReturns.saleId))
+    .leftJoin(sales, eq(sales.id, saleReturns.saleId))
     .where(whereClause)
     .orderBy(
       sortOrder === "asc" ? asc(saleReturns.createdAt) : desc(saleReturns.createdAt),

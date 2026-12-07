@@ -15,9 +15,8 @@ export const saleReturnItems = pgTable(
       .references(() => saleReturns.id)
       .notNull(),
 
-    saleItemId: uuid("sale_item_id")
-      .references(() => saleItems.id)
-      .notNull(),
+    // Null for items on a DIRECT return.
+    saleItemId: uuid("sale_item_id").references(() => saleItems.id),
 
     productId: uuid("product_id")
       .references(() => products.id)

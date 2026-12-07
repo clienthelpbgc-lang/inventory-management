@@ -1,7 +1,13 @@
-import { SALE_RETURN_STATUS, SaleReturnStatus } from "../constants/sale-return-status";
+import {
+  SALE_RETURN_STATUS,
+  SALE_RETURN_TYPE,
+  SaleReturnStatus,
+  SaleReturnType,
+} from "../constants/sale-return-status";
 import { GetSaleReturnsParams } from "../types/return.type";
 
 const VALID_STATUSES = Object.values(SALE_RETURN_STATUS) as string[];
+const VALID_TYPES = Object.values(SALE_RETURN_TYPE) as string[];
 
 export function parseSaleReturnQueryParams(
   searchParams: URLSearchParams,
@@ -12,6 +18,12 @@ export function parseSaleReturnQueryParams(
 
   const status = VALID_STATUSES.includes(statusParam ?? "")
     ? (statusParam as SaleReturnStatus)
+    : undefined;
+
+  const typeParam = searchParams.get("returnType") ?? undefined;
+
+  const returnType = VALID_TYPES.includes(typeParam ?? "")
+    ? (typeParam as SaleReturnType)
     : undefined;
 
   const startDate = searchParams.get("startDate") ?? undefined;
@@ -27,6 +39,7 @@ export function parseSaleReturnQueryParams(
   return {
     page,
     status,
+    returnType,
     startDate,
     endDate,
     search,

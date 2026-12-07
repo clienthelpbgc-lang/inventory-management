@@ -23,9 +23,16 @@ export function useCreateSaleReturn() {
         queryKey: returnKeys.all,
       });
 
-      queryClient.invalidateQueries({
-        queryKey: saleKeys.detail(variables.saleId),
-      });
+      if ("saleId" in variables) {
+        queryClient.invalidateQueries({
+          queryKey: saleKeys.detail(variables.saleId),
+        });
+      } else {
+        // Direct returns add stock immediately.
+        queryClient.invalidateQueries({
+          queryKey: ["products"],
+        });
+      }
     },
   });
 }

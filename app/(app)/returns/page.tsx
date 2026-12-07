@@ -19,7 +19,7 @@ const ReturnsPage = () => {
           <h1 className="text-2xl font-bold tracking-tight">Returns</h1>
 
           <p className="mt-1 text-muted-foreground">
-            Review and approve return requests raised against Outgoings.
+            Review returns raised against Outgoings, or record returns without one.
           </p>
         </div>
 

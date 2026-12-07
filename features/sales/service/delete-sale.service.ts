@@ -3,6 +3,9 @@ import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { products } from "@/features/product/schemas/product.schema";
+import { saleReturns } from "@/features/returns/schemas/sale-return.schema";
+import { BusinessRuleError } from "@/lib/errors/business-rule-error";
+import { NotFoundError } from "@/lib/errors/not-found-error";
 import { sales } from "../schemas/sales.schema";
 import { saleItems } from "../schemas/sales-item.schema";
 
@@ -18,7 +21,24 @@ export async function deleteSale(saleId: string, companyId: string) {
     });
 
     if (!sale) {
-      throw new Error("Sale not found");
+      throw new NotFoundError("Sale not found");
+    }
+
+    // Returns reference this sale (and its items), so deleting it would fail
+    // on the foreign keys — and re-adding the full sold quantity would also
+    // double-count stock that approved returns already put back.
+    const existingReturn = await tx.query.saleReturns.findFirst({
+      where: eq(saleReturns.saleId, saleId),
+
+      columns: {
+        returnNumber: true,
+      },
+    });
+
+    if (existingReturn) {
+      throw new BusinessRuleError(
+        `Cannot delete ${sale.saleNumber} — it has return ${existingReturn.returnNumber} recorded against it.`,
+      );
     }
 
     const items = await tx.query.saleItems.findMany({
@@ -36,7 +56,12 @@ export async function deleteSale(saleId: string, companyId: string) {
         .set({
           currentStock: sql`${products.currentStock} + ${item.quantity}`,
         })
-        .where(eq(products.id, item.productId));
+        .where(
+          and(
+            eq(products.id, item.productId),
+            eq(products.companyId, companyId),
+          ),
+        );
     }
 
     await tx.delete(saleItems).where(eq(saleItems.saleId, saleId));

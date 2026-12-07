@@ -13,15 +13,21 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-import { SALE_RETURN_STATUS_CONFIG } from "../../constants/sale-return-status";
+import {
+  SALE_RETURN_STATUS_CONFIG,
+  SALE_RETURN_TYPE,
+  SaleReturnType,
+} from "../../constants/sale-return-status";
 import { ViewReturnDialog } from "../view-return-dialog";
 
 export type SaleReturnRow = {
   id: string;
   returnNumber: string;
-  soldTo: string;
-  saleId: string;
-  saleNumber: string;
+  returnType: SaleReturnType;
+  returnedBy: string | null;
+  soldTo: string | null;
+  saleId: string | null;
+  saleNumber: string | null;
   returnDate: string;
   status: keyof typeof SALE_RETURN_STATUS_CONFIG;
   totalItems: number;
@@ -44,11 +50,33 @@ export function getReturnColumns(): ColumnDef<SaleReturnRow>[] {
     {
       accessorKey: "saleNumber",
       header: "Sale",
-      cell: ({ row }) => (
-        <span className="font-mono text-sm text-muted-foreground">
-          {row.original.saleNumber}<br/>{row.original.soldTo ?? "-"}
-        </span>
-      ),
+      cell: ({ row }) => {
+        const saleReturn = row.original;
+
+        if (saleReturn.returnType === SALE_RETURN_TYPE.DIRECT) {
+          return (
+            <div className="space-y-1 text-sm">
+              <Badge
+                variant="outline"
+                className="border-violet-200 bg-violet-50 text-violet-700"
+              >
+                Direct Return
+              </Badge>
+              <p className="text-muted-foreground">
+                {saleReturn.returnedBy ?? "-"}
+              </p>
+            </div>
+          );
+        }
+
+        return (
+          <span className="font-mono text-sm text-muted-foreground">
+            {saleReturn.saleNumber}
+            <br />
+            {saleReturn.soldTo ?? "-"}
+          </span>
+        );
+      },
     },
 
     {

@@ -24,12 +24,14 @@ export async function getSaleReturnsForExport(
       totalItems: saleReturns.totalItems,
       totalReturnedQty: saleReturns.totalReturnedQty,
       createdAt: saleReturns.createdAt,
+      returnType: saleReturns.returnType,
+      returnedBy: saleReturns.returnedBy,
       saleId: saleReturns.saleId,
       saleNumber: sales.saleNumber,
       soldTo: sales.soldTo,
     })
     .from(saleReturns)
-    .innerJoin(sales, eq(sales.id, saleReturns.saleId))
+    .leftJoin(sales, eq(sales.id, saleReturns.saleId))
     .where(whereClause)
     .orderBy(desc(saleReturns.createdAt));
 }
