@@ -26,12 +26,6 @@ export const approvalColumns: ColumnDef<ViewPurchaseRequestProduct>[] = [
       >
         {row.original.productName}
       </p>
-
-      {row.original.description && (
-        <p className="text-muted-foreground text-xs leading-relaxed">
-          {row.original.description}
-        </p>
-      )}
     </div>
   ),
 },
