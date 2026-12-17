@@ -85,7 +85,7 @@ function createInstructionsSheet(workbook: ExcelJS.Workbook) {
     ["Rules"],
     ["• Do not rename or remove column headers."],
     [
-      "• Supplier: one supplier per product. Enter the supplier's company name exactly as it appears in your supplier list (case does not matter). Only active suppliers are matched. Products whose supplier is not found or is inactive are imported without a supplier.",
+      "• Supplier: one or more suppliers per product. Separate several suppliers with a comma, slash, |, &, ; or \"and\", e.g. Acme Ltd, Globex / Initech. Enter each supplier's company name exactly as it appears in your supplier list (case does not matter). Only active suppliers are matched. Suppliers that are not found or are inactive are not linked; the product is still imported.",
     ],
     ...numericRuleRows,
     ...lengthRuleRows,

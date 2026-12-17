@@ -36,23 +36,26 @@ export async function POST(request: NextRequest) {
     const supplierMatches = await matchProductRowSuppliers(rows, companyId);
 
     if (isPreviewRequest(request)) {
-      // Show which supplier each row will be linked to; an unmatched name
-      // doesn't block the import, the product is just created untagged.
+      // Show which suppliers each row will be linked to; an unmatched name
+      // doesn't block the import, that supplier is just not linked.
       const previewRows = rows.map((row) => {
-        if (!row.supplier) return row;
+        const rowMatches = supplierMatches.get(row.rowNumber);
 
-        const match = supplierMatches.get(row.rowNumber);
+        if (!row.supplier || !rowMatches) return row;
 
         return {
           ...row,
-          supplier:
-            match?.status === "matched"
-              ? match.supplier.companyName
-              : match?.status === "ambiguous"
-                ? `${row.supplier} (matches several suppliers, won't be linked)`
-                : match?.status === "inactive"
-                  ? `${row.supplier} (inactive, won't be linked)`
-                  : `${row.supplier} (not found, won't be linked)`,
+          supplier: rowMatches
+            .map(({ name, match }) =>
+              match.status === "matched"
+                ? match.supplier.companyName
+                : match.status === "ambiguous"
+                  ? `${name} (matches several suppliers, won't be linked)`
+                  : match.status === "inactive"
+                    ? `${name} (inactive, won't be linked)`
+                    : `${name} (not found, won't be linked)`,
+            )
+            .join(", "),
         };
       });
 

@@ -7,7 +7,7 @@ import { mapDatabaseError } from "@/lib/errors/map-database-error";
 import { productSuppliers } from "../../schemas/product-supplier.schema";
 import { products } from "../../schemas/product.schema";
 import { ParsedProductRow } from "../../types/parsed-product-row";
-import { SupplierMatch } from "./match-product-row-suppliers.service";
+import { SupplierNameMatch } from "./match-product-row-suppliers.service";
 
 const productKey = (name: string, category: string) =>
   `${name.trim().toLowerCase()}::${category.trim().toLowerCase()}`;
@@ -15,7 +15,7 @@ const productKey = (name: string, category: string) =>
 export async function createBulkProducts(
   rows: ParsedProductRow[],
   companyId: string,
-  supplierMatches: Map<number, SupplierMatch> = new Map(),
+  supplierMatches: Map<number, SupplierNameMatch[]> = new Map(),
 ) {
   try {
     return await db.transaction(async (tx) => {
@@ -50,12 +50,22 @@ export async function createBulkProducts(
       );
 
       const links = rows.flatMap((row) => {
-        const match = supplierMatches.get(row.rowNumber);
         const productId = productIdByKey.get(productKey(row.name, row.category));
 
-        return match?.status === "matched" && productId
-          ? [{ companyId, productId, supplierId: match.supplier.id }]
-          : [];
+        if (!productId) return [];
+
+        // Different spellings can resolve to the same supplier; link it once.
+        const supplierIds = new Set(
+          (supplierMatches.get(row.rowNumber) ?? []).flatMap(({ match }) =>
+            match.status === "matched" ? [match.supplier.id] : [],
+          ),
+        );
+
+        return [...supplierIds].map((supplierId) => ({
+          companyId,
+          productId,
+          supplierId,
+        }));
       });
 
       if (links.length > 0) {
