@@ -10,4 +10,5 @@ export type ParsedProductRow = {
   openingStock: number;
   unitCost?: number;
   location?: string;
+  supplier?: string;
 };

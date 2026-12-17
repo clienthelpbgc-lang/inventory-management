@@ -11,7 +11,11 @@ import { ParsedProductRow } from "../../types/parsed-product-row";
 import { ProductRowValidationError } from "./product-validation-error";
 import { PRODUCT_ROW_STATIC_MESSAGES } from "./product-validation-error";
 
-const normalize = (value: string) => value.trim().toLowerCase();
+// Case and extra spaces are ignored: "Plywood  18mm" and "plywood 18mm" are
+// the same product. (Stricter than the database's unique index, which only
+// trims and ignores case.)
+const normalize = (value: string) =>
+  value.trim().replace(/\s+/g, " ").toLowerCase();
 
 export async function checkDuplicateProductRows(
   rows: ParsedProductRow[],

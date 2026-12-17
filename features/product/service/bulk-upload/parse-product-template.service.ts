@@ -1,5 +1,9 @@
 import { getOptionalCellValue } from "@/lib/bulk-upload/get-cell-value.service";
-import { parseExcelSheet } from "@/lib/bulk-upload/parse-template.service";
+import { parseNumberCell } from "@/lib/bulk-upload/parse-number-cell";
+import {
+  normalizeHeader,
+  parseExcelSheet,
+} from "@/lib/bulk-upload/parse-template.service";
 
 import { ParsedProductRow } from "../../types/parsed-product-row";
 import { PRODUCT_IMPORT_FIELDS } from "./product-import-fields";
@@ -17,12 +21,12 @@ export async function parseProductTemplate(file: File) {
       const parsed: Record<string, unknown> = { rowNumber };
 
       for (const field of PRODUCT_IMPORT_FIELDS) {
-        const colNumber = headers[field.header];
+        const colNumber = headers[normalizeHeader(field.header)];
         const cell = colNumber ? row.getCell(colNumber) : undefined;
         const raw = cell ? getOptionalCellValue(cell) : undefined;
 
         if (field.type === "number") {
-          parsed[field.key] = raw === undefined ? undefined : Number(raw);
+          parsed[field.key] = parseNumberCell(raw);
         } else {
           parsed[field.key] = field.required ? (raw ?? "") : raw;
         }

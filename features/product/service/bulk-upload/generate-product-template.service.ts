@@ -8,6 +8,7 @@ import {
 } from "./product-import-fields";
 import {
   getInvalidNumberMessage,
+  getTooLongMessage,
   PRODUCT_ROW_STATIC_MESSAGES,
   ProductRowValidationError,
 } from "./product-validation-error";
@@ -66,6 +67,12 @@ function createInstructionsSheet(workbook: ExcelJS.Workbook) {
     (field) => [`• ${getInvalidNumberMessage(field)}`],
   );
 
+  const lengthRuleRows = PRODUCT_IMPORT_FIELDS.flatMap((field) =>
+    field.type === "text" && field.maxLength !== undefined
+      ? [[`• ${getTooLongMessage({ ...field, maxLength: field.maxLength })}`]]
+      : [],
+  );
+
   sheet.addRows([
     ["Product Import Instructions"],
     [],
@@ -77,7 +84,14 @@ function createInstructionsSheet(workbook: ExcelJS.Workbook) {
     [],
     ["Rules"],
     ["• Do not rename or remove column headers."],
+    [
+      "• Supplier: one supplier per product. Enter the supplier's company name exactly as it appears in your supplier list (case does not matter). Only active suppliers are matched. Products whose supplier is not found or is inactive are imported without a supplier.",
+    ],
     ...numericRuleRows,
+    ...lengthRuleRows,
+    ["• Numbers must be plain digits, e.g. 1200 or 12.5 (no commas or currency symbols)."],
+    ["• Product Name + Category must be unique (capitals and extra spaces are ignored)."],
+    ["• Cells showing an Excel error such as #N/A are not accepted."],
     [
       `• ${PRODUCT_ROW_STATIC_MESSAGES[ProductRowValidationError.MAX_LESS_THAN_MIN]}`,
     ],

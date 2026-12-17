@@ -4,7 +4,10 @@ import { createBulkProducts } from "@/features/product/service/bulk-upload/creat
 import { parseProductTemplate } from "@/features/product/service/bulk-upload/parse-product-template.service";
 import { validateProductRows } from "@/features/product/service/bulk-upload/validate-product-rows.service";
 import { checkDuplicateProductRows } from "@/features/product/service/bulk-upload/check-duplicate-product-rows.service";
+import { matchProductRowSuppliers } from "@/features/product/service/bulk-upload/match-product-row-suppliers.service";
 import { getCurrentUser } from "@/features/users/service/get-current-user.service";
+import { isPreviewRequest } from "@/lib/bulk-upload/is-preview-request";
+import { mergeRowErrors } from "@/lib/bulk-upload/merge-row-errors";
 import { ValidationError } from "@/lib/errors";
 import { handleApiError } from "@/lib/errors/handle-api-error";
 
@@ -19,41 +22,62 @@ export async function POST(request: NextRequest) {
 
     const { companyId } = await getCurrentUser();
 
-    const productRows = await parseProductTemplate(file);
-    const validationErrors = validateProductRows(productRows);
+    const rows = await parseProductTemplate(file);
 
-    if (validationErrors.length > 0) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Validation failed.",
-          errors: validationErrors,
-        },
-        { status: 400 },
-      );
+    if (rows.length === 0) {
+      throw new ValidationError("The uploaded file has no product rows.");
     }
 
-    const duplicateErrors = await checkDuplicateProductRows(
-      productRows,
-      companyId,
+    const errors = mergeRowErrors(
+      validateProductRows(rows),
+      await checkDuplicateProductRows(rows, companyId),
     );
 
-    if (duplicateErrors.length > 0) {
+    const supplierMatches = await matchProductRowSuppliers(rows, companyId);
+
+    if (isPreviewRequest(request)) {
+      // Show which supplier each row will be linked to; an unmatched name
+      // doesn't block the import, the product is just created untagged.
+      const previewRows = rows.map((row) => {
+        if (!row.supplier) return row;
+
+        const match = supplierMatches.get(row.rowNumber);
+
+        return {
+          ...row,
+          supplier:
+            match?.status === "matched"
+              ? match.supplier.companyName
+              : match?.status === "ambiguous"
+                ? `${row.supplier} (matches several suppliers, won't be linked)`
+                : match?.status === "inactive"
+                  ? `${row.supplier} (inactive, won't be linked)`
+                  : `${row.supplier} (not found, won't be linked)`,
+        };
+      });
+
+      return NextResponse.json({
+        success: true,
+        data: { rows: previewRows, errors },
+      });
+    }
+
+    if (errors.length > 0) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Validation failed.",
-          errors: duplicateErrors,
-        },
+        { success: false, message: "Validation failed.", errors },
         { status: 400 },
       );
     }
 
-    const createdProducts = await createBulkProducts(productRows, companyId);
+    const createdProducts = await createBulkProducts(
+      rows,
+      companyId,
+      supplierMatches,
+    );
 
     return NextResponse.json({
       success: true,
-      message: `${createdProducts.length} products imported successfully.`,
+      message: `${createdProducts?.length ?? 0} products imported successfully.`,
       data: createdProducts,
     });
   } catch (error) {

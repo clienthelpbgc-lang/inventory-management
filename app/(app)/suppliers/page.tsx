@@ -1,5 +1,7 @@
 import { Button } from "@/components/ui/button";
+import { SupplierBulkUploadDialog } from "@/features/suppliers/components/bulk-upload/supplier-bulk-upload-dialog";
 import { SupplierList } from "@/features/suppliers/components/data-table/supplier-list";
+import { DownloadSupplierTemplateButton } from "@/features/suppliers/components/download-supplier-template-button";
 import Link from "next/link";
 import React from "react";
 
@@ -21,6 +23,10 @@ const SupplierPage = () => {
 
           {/* ACTIONS */}
           <div className="flex items-center gap-3">
+            <DownloadSupplierTemplateButton />
+
+            <SupplierBulkUploadDialog />
+
             <Button asChild>
               <Link href={"/suppliers/create"}>
                 Add Supplier

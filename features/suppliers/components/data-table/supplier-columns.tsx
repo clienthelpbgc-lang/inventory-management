@@ -10,15 +10,16 @@ import {
   DropdownMenuItem,
   DropdownMenu,
 } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, Eye, Plus, Trash2 } from "lucide-react";
+import { MoreHorizontal, Eye, Trash2 } from "lucide-react";
 import { DeleteSupplierDialog } from "../delete-supplier-dialog";
 import { ViewSupplierDialog } from "../view-supplier-dialog";
 
 export type SupplierRow = {
   id: string;
   companyName: string;
-  contactPersonName: string;
-  email: string;
+  contactPersonName: string | null;
+  phone: string | null;
+  email: string | null;
   estimatedDeliveryPeriod: number | null;
   paymentTerm: string | null;
   isActive: boolean;
@@ -32,12 +33,41 @@ export const supplierColumns: ColumnDef<SupplierRow>[] = [
 
   {
     accessorKey: "contactPersonName",
-    header: "Contact",
+    header: "Contact Person",
+    cell: ({ row }) => row.original.contactPersonName || "—",
   },
 
   {
-    accessorKey: "email",
-    header: "Email",
+    id: "contactDetails",
+    header: "Contact Details",
+    enableSorting: false,
+    cell: ({ row }) => {
+      const { phone, email } = row.original;
+
+      if (!phone && !email) return "—";
+
+      return (
+        <div className="flex flex-col">
+          {phone && (
+            <a
+              href={`tel:${phone}`}
+              className="hover:underline"
+            >
+              {phone}
+            </a>
+          )}
+
+          {email && (
+            <a
+              href={`mailto:${email}`}
+              className="text-xs text-muted-foreground hover:underline"
+            >
+              {email}
+            </a>
+          )}
+        </div>
+      );
+    },
   },
 
   {
